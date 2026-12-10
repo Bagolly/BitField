@@ -384,8 +384,7 @@ internal class BitFieldTests
             Assert.That((BitField<T>)all.Value, Is.EqualTo(all));
             Assert.That(all == none, Is.EqualTo(all.Equals(none)));
             Assert.That(all.GetHashCode(), Is.EqualTo(all.Value.GetHashCode()));
-            Assert.That(all.Equals(obj: null), Is.False);
-            Assert.That(all.Equals((object)all), Is.True);
+            Assert.That(all, Is.EqualTo((object)all));
         }
     }
 

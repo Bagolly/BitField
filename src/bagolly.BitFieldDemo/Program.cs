@@ -19,13 +19,4 @@ class Program
         Console.WriteLine($"{field:X2}");
     }
 }
-
-ref struct S
-{
-    public void Dispose()
-    {
-        Console.WriteLine("a");
-    }
-}
-
 //public, internal
