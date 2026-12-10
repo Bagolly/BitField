@@ -301,9 +301,9 @@ internal class BitFieldTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(empty.Count(), Is.EqualTo(T.Zero));
-            Assert.That(full.Count(), Is.EqualTo(T.CreateChecked(BitField<T>.Capacity)));
-            Assert.That(six.Count(), Is.EqualTo(T.CreateChecked(6)));
+            Assert.That(empty.PopCount(), Is.EqualTo(T.Zero));
+            Assert.That(full.PopCount(), Is.EqualTo(T.CreateChecked(BitField<T>.Capacity)));
+            Assert.That(six.PopCount(), Is.EqualTo(T.CreateChecked(6)));
         }
     }
 
@@ -376,7 +376,7 @@ internal class BitFieldTests
             Assert.That(all ^ all, Is.EqualTo(none));
             Assert.That(~none, Is.EqualTo(all));
             Assert.That((one << 7).Value, Is.EqualTo(T.One << 7));
-            Assert.That((all >> 7).Count(), Is.EqualTo(T.CreateChecked(BitField<T>.Capacity - 7)));
+            Assert.That((all >> 7).PopCount(), Is.EqualTo(T.CreateChecked(BitField<T>.Capacity - 7)));
             Assert.That(all >>> 3, Is.EqualTo(all >> 3));
             Assert.That(all == none, Is.EqualTo(all.Equals(none)));
             Assert.That(all != none, Is.EqualTo(!(all == none)));
@@ -812,7 +812,7 @@ internal class BitFieldTests
 
         using (Assert.EnterMultipleScope())
         {
-            int trueCount = int.CreateChecked(field.Count());
+            int trueCount = int.CreateChecked(field.PopCount());
             Assert.That(results.Count(bit => bit is true), Is.EqualTo(trueCount));
             Assert.That(results.Count(bit => bit is false), Is.EqualTo(BitField<T>.Capacity - trueCount));
         }

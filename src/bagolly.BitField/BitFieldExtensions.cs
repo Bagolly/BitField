@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Diagnostics;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics.X86;
 
 
@@ -24,7 +23,6 @@ public static class BitFieldExtensions
             return Interleave16Fallback(a, b);
     }
 
-
     /// <summary> Interleaves the bits of this bitfield with the bits of <paramref name="b"/>. </summary>
     /// <returns>A new bitfield consisting of 32 bits laid out as [<i>a0 b0 a1 b1 ... a15 b15</i>].</returns>
     public static BitField<uint> InterleaveWith(this BitField<ushort> a, BitField<ushort> b)
@@ -39,7 +37,6 @@ public static class BitFieldExtensions
             return Interleave32Fallback(a, b);
     }
 
-
     /// <summary> Interleaves the bits of this bitfield with the bits of <paramref name="b"/>. </summary>
     /// <returns>A new bitfield consisting of 64 bits laid out as [<i>a0 b0 a1 b1 ... a31 b31</i>].</returns>
     public static BitField<ulong> InterleaveWith(this BitField<uint> a, BitField<uint> b)
@@ -53,7 +50,6 @@ public static class BitFieldExtensions
         else
             return Interleave64Fallback(a, b);
     }
-
 
     /// <summary> Interleaves the bits of this bitfield with the bits of <paramref name="b"/>. </summary>
     /// <returns>A new bitfield consisting of 128 bits laid out as [<i>a0 b0 a1 b1 ... a63 b63</i>].</returns>
@@ -75,7 +71,6 @@ public static class BitFieldExtensions
         else
             return Interleave128Fallback(a, b);
     }
-
 
     /// <summary>
     /// Swaps <paramref name="length"/> bits starting at <paramref name="i"/> with the ones starting at <paramref name="j"/>.
@@ -102,7 +97,6 @@ public static class BitFieldExtensions
         return new(bits ^ ((tmp << i) | (tmp << j)));
     }
 
-
     /// <summary>
     /// Conditionally blend the bits in this field with <paramref name="other"/>, based on <paramref name="control"/>.
     /// </summary>
@@ -127,7 +121,6 @@ public static class BitFieldExtensions
         return new(field.Value ^ (field.Value ^ other.Value) & control.Value);
     }
 
-
     #region Fallbacks  
     // The fallbacks use methods described in https://graphics.stanford.edu/~seander/bithacks.html.
 
@@ -137,7 +130,6 @@ public static class BitFieldExtensions
         ulong r = ((a.Value * 0x0101010101010101UL & 0x8040201008040201UL) * 0x0102040810204081UL >> 48) & 0xAAAA;
         return new((ushort)(l | r));
     }
-
 
     internal static BitField<uint> Interleave32Fallback(BitField<ushort> a, BitField<ushort> b)
     {
@@ -156,7 +148,6 @@ public static class BitFieldExtensions
 
         return new(x | (y << 1));
     }
-
 
     internal static BitField<ulong> Interleave64Fallback(BitField<uint> a, BitField<uint> b)
     {
@@ -177,7 +168,6 @@ public static class BitFieldExtensions
 
         return new(x | (y << 1));
     }
-
 
     internal static BitField<UInt128> Interleave128Fallback(BitField<ulong> a, BitField<ulong> b)
     {

@@ -1,12 +1,9 @@
 ﻿using CommunityToolkit.Diagnostics;
 using CommunityToolkit.HighPerformance.Helpers;
-using System.Collections.Specialized;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using System.Runtime.Intrinsics.X86;
 
 
 namespace bagolly.BitField;
@@ -27,18 +24,14 @@ public struct BitField<T> :
     private static readonly int TWidth = int.CreateChecked(T.Log2(T.MaxValue)) + 1;
     private T bits;
 
-
     /// <summary> Returns the value of the bitfield. </summary>
     public readonly T Value => bits;
-
 
     /// <summary> Returns the capacity of the bitfield. </summary>
     public static int Capacity => TWidth;
 
-
     /// <summary> Creates a new instance using the provided value. </summary>
     public BitField(T initialData) => bits = initialData;
-
 
     /// <summary> Gets or sets the bit at <paramref name="index"/>. </summary>
     /// <exception cref="ArgumentOutOfRangeException"/>
@@ -50,7 +43,14 @@ public struct BitField<T> :
             if ((uint)index >= (uint)TWidth)
                 ThrowHelper.ThrowArgumentOutOfRangeException();
 
-            return (bits & (T.One << index)) != T.Zero;
+            if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(uint)))
+                return BitHelper.HasFlag(Unsafe.BitCast<T, uint>(bits), index);
+
+            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(ulong)))
+                return BitHelper.HasFlag(Unsafe.BitCast<T, ulong>(bits), index);
+
+            else
+                return (bits & (T.One << index)) != T.Zero;
         }
 
         set
@@ -58,11 +58,11 @@ public struct BitField<T> :
             if ((uint)index >= (uint)TWidth)
                 ThrowHelper.ThrowArgumentOutOfRangeException();
 
-            if (typeof(T) == typeof(uint))
-                bits = T.CreateChecked(BitHelper.SetFlag(Unsafe.As<T, uint>(ref bits), index, value));
+            if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(uint)))
+                bits = T.CreateChecked(BitHelper.SetFlag(Unsafe.BitCast<T, uint>(bits), index, value));
 
-            else if (typeof(T) == typeof(ulong))
-                bits = T.CreateChecked(BitHelper.SetFlag(Unsafe.As<T, ulong>(ref bits), index, value));
+            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(ulong)))
+                bits = T.CreateChecked(BitHelper.SetFlag(Unsafe.BitCast<T, ulong>(bits), index, value));
 
             else
             {
@@ -72,7 +72,6 @@ public struct BitField<T> :
         }
     }
 
-
     /// <summary> Gets or sets the bit at <paramref name="index"/>. </summary>
     [IndexerName("Bits")]
     public bool this[Index index]
@@ -80,7 +79,6 @@ public struct BitField<T> :
         readonly get => this[index.GetOffset(TWidth)];
         set => this[index.GetOffset(TWidth)] = value;
     }
-
 
     /// <summary> Gets or sets a range of bits given by <paramref name="range"/>. </summary>
     /// <exception cref="ArgumentOutOfRangeException"/>
@@ -94,13 +92,13 @@ public struct BitField<T> :
             if (length == TWidth)
                 return bits;
 
-            if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is 4))
+            if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(uint)))
             {
                 var result = BitHelper.ExtractRange(uint.CreateChecked(Value), (byte)offset, (byte)length);
                 return T.CreateChecked(result);
             }
 
-            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is 8))
+            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(ulong)))
             {
                 var result = BitHelper.ExtractRange(ulong.CreateChecked(Value), (byte)offset, (byte)length);
                 return T.CreateChecked(result);
@@ -114,7 +112,6 @@ public struct BitField<T> :
             }
         }
 
-
         set
         {
             var (offset, length) = range.GetOffsetAndLength(TWidth);
@@ -122,10 +119,10 @@ public struct BitField<T> :
             if (length == TWidth)
                 bits = value;
 
-            else if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is 4))
+            else if (typeof(T) == typeof(uint) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(uint)))
                 BitHelper.SetRange(ref Unsafe.As<T, uint>(ref bits), (byte)offset, (byte)length, uint.CreateChecked(value));
 
-            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is 8))
+            else if (typeof(T) == typeof(ulong) || (typeof(T) == typeof(nuint) && nuint.Size is sizeof(ulong)))
                 BitHelper.SetRange(ref Unsafe.As<T, ulong>(ref bits), (byte)offset, (byte)length, ulong.CreateChecked(value));
 
             else
@@ -139,10 +136,8 @@ public struct BitField<T> :
         }
     }
 
-
     /// <summary> Counts the number of bits set in the bitfield. </summary>
-    public readonly T Count() => T.PopCount(bits);
-
+    public readonly T PopCount() => T.PopCount(bits);
 
     /// <summary> Returns a binary bitstring representing the values in this bitfield. </summary>
     public override readonly string ToString() => string.Create(TWidth, this, static (span, field) =>
@@ -150,7 +145,6 @@ public struct BitField<T> :
         for (int i = 0; i < TWidth; i++)
             span[TWidth - 1 - i] = field[i] ? '1' : '0';
     });
-
 
     /// <inheritdoc/>
     /// <remarks> 
@@ -169,7 +163,6 @@ public struct BitField<T> :
 
         return ToString();
     }
-
 
     /// <inheritdoc/>
     /// <remarks> The arguments for <paramref name="format"/> and <paramref name="provider"/> are unused. </remarks>
@@ -204,7 +197,6 @@ public struct BitField<T> :
             return true;
         }
     }
-
 
     /// <inheritdoc/>
     /// <remarks> 
@@ -245,31 +237,47 @@ public struct BitField<T> :
         }
     }
 
-
     /// <summary> Returns an enumerator for this instance. </summary>
     public readonly BitEnumerator GetEnumerator() => new(this);
 
-
+    /// <inheritdoc/>
     public override readonly int GetHashCode() => bits.GetHashCode();
+
+    /// <inheritdoc/>
     public override readonly bool Equals(object? obj) => obj is BitField<T> other && Equals(other);
+
+    /// <inheritdoc/>
     public readonly bool Equals(BitField<T> other) => bits.Equals(other.bits);
 
+    /// <inheritdoc/>
     public static bool operator ==(BitField<T> left, BitField<T> right) => left.Equals(right);
+
+    /// <inheritdoc/>
     public static bool operator !=(BitField<T> left, BitField<T> right) => !(left == right);
 
+    /// <inheritdoc/>
     public static BitField<T> operator |(BitField<T> left, BitField<T> right) => new(left.bits | right.bits);
+
+    /// <inheritdoc/>
     public static BitField<T> operator &(BitField<T> left, BitField<T> right) => new(left.bits & right.bits);
+
+    /// <inheritdoc/>
     public static BitField<T> operator ^(BitField<T> left, BitField<T> right) => new(left.bits ^ right.bits);
+
+    /// <inheritdoc/>
     public static BitField<T> operator ~(BitField<T> left) => new(~left.bits);
 
+    /// <inheritdoc/>
     public static BitField<T> operator <<(BitField<T> left, int n) => new(left.bits << n);
+
+    /// <inheritdoc/>
     public static BitField<T> operator >>(BitField<T> left, int n) => new(left.bits >> n);
+
+    /// <inheritdoc/>
     public static BitField<T> operator >>>(BitField<T> left, int n) => new(left.bits >>> n);
 
     public static explicit operator T(BitField<T> left) => left.Value;
-
     public static explicit operator BitField<T>(T value) => new(value);
-
 
     private readonly ToStringState ParseFormatString(ReadOnlySpan<char> format)
     {
@@ -303,7 +311,6 @@ public struct BitField<T> :
 
         return new(bits, outputSize, bitsPerGroup, groupCnt, groupWidth, radix, lastGroupBits != 0, useLowerCase);
     }
-
 
     private static void FormatCore<U>(Span<U> dst, ToStringState state) where U : struct, IBinaryInteger<U>, IUnsignedNumber<U>, IMinMaxValue<U>
     {
@@ -341,7 +348,6 @@ public struct BitField<T> :
         }
     }
 
-
     private readonly struct ToStringState
     {
         public readonly T Data;
@@ -365,7 +371,6 @@ public struct BitField<T> :
             UseLowerCase = isLower;
         }
     }
-
 
     /// <summary> Enumerates the bits of a bitfield in big endian order. </summary>
     public ref struct BitEnumerator
